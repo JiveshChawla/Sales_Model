@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Forecast</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <!-- Simple Header -->
+    <header class="header">
+      <div>
+        <h1>Sales Forecast</h1>
+        <p class="subtitle">See predicted future sales for each product category</p>
+      </div>
+      <button id="themeToggleBtn" class="theme-btn" type="button" aria-label="Switch theme" title="Switch light or dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Simple Controls Card -->
+    <section class="card controls" aria-label="Prediction filters">
+      <div class="control-block">
+        <span class="field-label">1. Choose Category</span>
+        <div id="categoryButtons" class="pill-group" role="group" aria-label="Product categories"></div>
+      </div>
+
+      <div class="control-block">
+        <span class="field-label">2. Choose Future Months</span>
+        <div class="pill-group" role="group" aria-label="Quick month presets">
+          <button class="pill active" data-preset="3" type="button">Next 3 Months</button>
+          <button class="pill" data-preset="6" type="button">Next 6 Months</button>
+          <button class="pill" data-preset="12" type="button">Next 1 Year</button>
+          <button class="pill" data-preset="24" type="button">Next 2 Years</button>
+          <button class="pill" data-preset="custom" type="button">Custom Month</button>
+        </div>
+
+        <!-- Simple Custom Month Picker (shown when Custom is clicked) -->
+        <div id="customMonthBox" class="custom-box hidden">
+          <div class="custom-row">
+            <label class="date-field">
+              <span>From</span>
+              <input id="fromDate" type="month" min="2027-01" max="2043-12" value="2027-01" />
+            </label>
+            <label class="date-field">
+              <span>To</span>
+              <input id="toDate" type="month" min="2027-01" max="2043-12" value="2027-06" />
+            </label>
+            <button id="applyRangeBtn" class="btn-primary" type="button">Show</button>
+          </div>
+          <div class="custom-row single-add">
+            <label class="date-field">
+              <span>Or pick one month</span>
+              <input id="singleDate" type="month" min="2027-01" max="2043-12" value="2027-12" />
+            </label>
+            <button id="addSingleBtn" class="btn-secondary" type="button">+ Add Month</button>
+            <span id="customHint" class="hint-text"></span>
+          </div>
+          <div id="selectedChips" class="chips-list hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Easy-to-Read Summary Numbers -->
+    <section class="summary-grid" aria-label="Summary">
+      <div class="card stat">
+        <span class="stat-label">Total Predicted Sales</span>
+        <strong id="statTotal" class="stat-value">$0</strong>
+        <span id="statTotalNote" class="stat-note">for selected months</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Top Category</span>
+        <strong id="statTopCat" class="stat-value">—</strong>
+        <span id="statTopNote" class="stat-note">highest predicted sales</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Expected Growth</span>
+        <strong id="statGrowth" class="stat-value">+0%</strong>
+        <span id="statGrowthNote" class="stat-note">compared to Dec 2026</span>
+      </div>
+    </section>
+
+    <!-- 1 Clean Main Chart -->
+    <section class="card chart-section">
+      <div class="section-head">
+        <div>
+          <h2 id="chartTitle">Sales Chart</h2>
+          <p id="chartSubtitle" class="muted">Solid line = past sales · Dashed line = predicted future sales</p>
+        </div>
+        <div class="view-switch" role="tablist" aria-label="Chart type">
+          <button class="switch-btn active" data-view="line" type="button" role="tab" aria-selected="true">Line</button>
+          <button class="switch-btn" data-view="bar" type="button" role="tab" aria-selected="false">Bar</button>
+        </div>
+      </div>
+
+      <div id="chartLegend" class="legend"></div>
+      <div id="mainChart" class="chart-area"></div>
+    </section>
+
+    <!-- 1 Simple Forecast Table -->
+    <section class="card table-section">
+      <div class="section-head">
+        <div>
+          <h2>Predicted Sales by Month</h2>
+          <p class="muted">Exact monthly forecast from your ML model</p>
+        </div>
+        <button id="downloadCsvBtn" class="btn-secondary" type="button">Download CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="forecastTable" class="simple-table"></table>
+      </div>
+    </section>
+
+    <!-- Optional Plain-English Model Info (collapsed by default) -->
+    <details class="card about-box">
+      <summary>About this prediction model</summary>
+      <p>
+        Predictions come directly from your uploaded <code>LinearRegression</code> ML model
+        (<code>Untitled8_(2).ipynb</code>), trained on 36 months of past sales data
+        (<strong>Jan 2024 – Dec 2026</strong>, Months 1–36) for <strong>Electronics</strong>,
+        <strong>Apparel</strong>, and <strong>Home &amp; Kitchen</strong>.
+      </p>
+      <p class="muted">
+        Default notebook checkpoints (Mar 2027 = Month 39, Jun 2027 = Month 42, Dec 2027 = Month 48)
+        are matched exactly. You can pick any future month from Jan 2027 up to Dec 2043.
+      </p>
+    </details>
+  </main>
+
+  <!-- Chart Hover Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip hidden" role="tooltip"></div>
+
+  <script src="data/model_data.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
